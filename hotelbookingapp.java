@@ -5,9 +5,10 @@ class Reservation {
     private String roomType;
     private String roomId;
 
-    public Reservation(String guestName, String roomType) {
+    public Reservation(String guestName, String roomType, String roomId) {
         this.guestName = guestName;
         this.roomType = roomType;
+        this.roomId = roomId;
     }
 
     public String getGuestName() {
@@ -18,88 +19,63 @@ class Reservation {
         return roomType;
     }
 
-    public void assignRoomId(String roomId) {
-        this.roomId = roomId;
-    }
-
     public String getRoomId() {
         return roomId;
     }
 
-    public void displayConfirmation() {
-        System.out.println("Reservation Confirmed: Guest " + guestName +
+    public void displayReservation() {
+        System.out.println("Reservation: Guest " + guestName +
                 " | Room Type: " + roomType +
                 " | Room ID: " + roomId);
     }
 }
 
-class RoomInventory {
-    private HashMap<String, Integer> inventory;
+class Service {
+    private String name;
+    private double cost;
 
-    public RoomInventory() {
-        inventory = new HashMap<>();
+    public Service(String name, double cost) {
+        this.name = name;
+        this.cost = cost;
     }
 
-    public void addRoomType(String type, int count) {
-        inventory.put(type, count);
+    public String getName() {
+        return name;
     }
 
-    public int getAvailability(String type) {
-        return inventory.getOrDefault(type, 0);
+    public double getCost() {
+        return cost;
     }
 
-    public boolean allocateRoom(String type) {
-        int available = getAvailability(type);
-        if (available > 0) {
-            inventory.put(type, available - 1);
-            return true;
-        }
-        return false;
-    }
-
-    public void displayInventory() {
-        System.out.println("\nCurrent Inventory:");
-        for (String type : inventory.keySet()) {
-            System.out.println(type + " - Availability: " + inventory.get(type));
-        }
+    public void displayService() {
+        System.out.println("Service: " + name + " | Cost: $" + cost);
     }
 }
 
-class BookingService {
-    private Queue<Reservation> requestQueue;
-    private HashMap<String, Set<String>> allocatedRooms;
-    private RoomInventory inventory;
+class AddOnServiceManager {
+    private Map<String, List<Service>> reservationServices;
 
-    public BookingService(RoomInventory inventory) {
-        this.inventory = inventory;
-        requestQueue = new LinkedList<>();
-        allocatedRooms = new HashMap<>();
+    public AddOnServiceManager() {
+        reservationServices = new HashMap<>();
     }
 
-    public void addRequest(Reservation reservation) {
-        requestQueue.add(reservation);
-        System.out.println("Booking request added for " + reservation.getGuestName());
+    public void addServiceToReservation(Reservation reservation, Service service) {
+        reservationServices
+                .computeIfAbsent(reservation.getRoomId(), k -> new ArrayList<>())
+                .add(service);
+        System.out.println("Added service '" + service.getName() +
+                "' to reservation for " + reservation.getGuestName());
     }
 
-    public void processRequests() {
-        System.out.println("\nProcessing Booking Requests...");
-        while (!requestQueue.isEmpty()) {
-            Reservation r = requestQueue.poll();
-            if (inventory.allocateRoom(r.getRoomType())) {
-                String roomId = generateUniqueRoomId(r.getRoomType());
-                r.assignRoomId(roomId);
-                allocatedRooms.computeIfAbsent(r.getRoomType(), k -> new HashSet<>()).add(roomId);
-                r.displayConfirmation();
-            } else {
-                System.out.println("Reservation Failed: No availability for " + r.getRoomType() +
-                        " (Guest: " + r.getGuestName() + ")");
-            }
+    public void displayServicesForReservation(Reservation reservation) {
+        List<Service> services = reservationServices.getOrDefault(reservation.getRoomId(), new ArrayList<>());
+        System.out.println("\nServices for Reservation ID " + reservation.getRoomId() + ":");
+        double totalCost = 0;
+        for (Service s : services) {
+            s.displayService();
+            totalCost += s.getCost();
         }
-        inventory.displayInventory();
-    }
-
-    private String generateUniqueRoomId(String roomType) {
-        return roomType.substring(0, 3).toUpperCase() + "-" + UUID.randomUUID().toString().substring(0, 5);
+        System.out.println("Total Additional Cost: $" + totalCost);
     }
 }
 
@@ -107,23 +83,26 @@ public class hotelbookingapp {
     public static void main(String[] args) {
         System.out.println("=======================================");
         System.out.println(" Welcome to Book My Stay App ");
-        System.out.println(" Hotel Booking System v6.1 ");
+        System.out.println(" Hotel Booking System v7.1 ");
         System.out.println("=======================================");
 
-        RoomInventory inventory = new RoomInventory();
-        inventory.addRoomType("Single Room", 2);
-        inventory.addRoomType("Double Room", 1);
-        inventory.addRoomType("Suite Room", 1);
+        Reservation r1 = new Reservation("Alice", "Single Room", "SIN-001");
+        Reservation r2 = new Reservation("Bob", "Suite Room", "SUI-002");
 
-        BookingService bookingService = new BookingService(inventory);
+        r1.displayReservation();
+        r2.displayReservation();
 
-        bookingService.addRequest(new Reservation("Alice", "Single Room"));
-        bookingService.addRequest(new Reservation("Bob", "Double Room"));
-        bookingService.addRequest(new Reservation("Charlie", "Suite Room"));
-        bookingService.addRequest(new Reservation("David", "Single Room"));
-        bookingService.addRequest(new Reservation("Eve", "Single Room")); // should fail
+        Service breakfast = new Service("Breakfast", 20.0);
+        Service spa = new Service("Spa Access", 50.0);
+        Service airportPickup = new Service("Airport Pickup", 30.0);
 
-        bookingService.processRequests();
+        AddOnServiceManager manager = new AddOnServiceManager();
+        manager.addServiceToReservation(r1, breakfast);
+        manager.addServiceToReservation(r1, airportPickup);
+        manager.addServiceToReservation(r2, spa);
+
+        manager.displayServicesForReservation(r1);
+        manager.displayServicesForReservation(r2);
 
         System.out.println("Application terminated successfully!");
     }

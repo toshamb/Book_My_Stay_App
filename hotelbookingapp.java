@@ -69,10 +69,27 @@ class RoomInventory {
         }
     }
 
-    public void displayInventory() {
-        System.out.println("\nCurrent Inventory:");
-        for (String type : inventory.keySet()) {
-            System.out.println(type + " - Availability: " + inventory.get(type));
+    public HashMap<String, Integer> getInventorySnapshot() {
+        return new HashMap<>(inventory);
+    }
+}
+
+class SearchService {
+    private RoomInventory inventory;
+
+    public SearchService(RoomInventory inventory) {
+        this.inventory = inventory;
+    }
+
+    public void displayAvailableRooms(Room[] rooms) {
+        System.out.println("\nAvailable Rooms for Guests:");
+        HashMap<String, Integer> snapshot = inventory.getInventorySnapshot();
+        for (Room room : rooms) {
+            int available = snapshot.getOrDefault(room.getType(), 0);
+            if (available > 0) {
+                room.displayDetails();
+                System.out.println("Availability: " + available + "\n");
+            }
         }
     }
 }
@@ -81,30 +98,22 @@ public class hotelbookingapp {
     public static void main(String[] args) {
         System.out.println("=======================================");
         System.out.println(" Welcome to Book My Stay App ");
-        System.out.println(" Hotel Booking System v3.1 ");
+        System.out.println(" Hotel Booking System v4.1 ");
         System.out.println("=======================================");
 
         Room single = new SingleRoom();
         Room doubleRoom = new DoubleRoom();
         Room suite = new SuiteRoom();
 
-        single.displayDetails();
-        System.out.println();
-        doubleRoom.displayDetails();
-        System.out.println();
-        suite.displayDetails();
-        System.out.println();
-
         RoomInventory inventory = new RoomInventory();
         inventory.addRoomType(single.getType(), 5);
-        inventory.addRoomType(doubleRoom.getType(), 3);
+        inventory.addRoomType(doubleRoom.getType(), 0); // unavailable
         inventory.addRoomType(suite.getType(), 2);
 
-        inventory.displayInventory();
+        SearchService searchService = new SearchService(inventory);
+        Room[] rooms = { single, doubleRoom, suite };
 
-        inventory.updateAvailability("Single Room", 4);
-        System.out.println("\nAfter booking one Single Room:");
-        inventory.displayInventory();
+        searchService.displayAvailableRooms(rooms);
 
         System.out.println("Application terminated successfully!");
     }

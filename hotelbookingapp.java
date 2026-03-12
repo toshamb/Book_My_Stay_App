@@ -30,52 +30,41 @@ class Reservation {
     }
 }
 
-class Service {
-    private String name;
-    private double cost;
+class BookingHistory {
+    private List<Reservation> history;
 
-    public Service(String name, double cost) {
-        this.name = name;
-        this.cost = cost;
+    public BookingHistory() {
+        history = new ArrayList<>();
     }
 
-    public String getName() {
-        return name;
+    public void addReservation(Reservation reservation) {
+        history.add(reservation);
+        System.out.println("Reservation stored for " + reservation.getGuestName());
     }
 
-    public double getCost() {
-        return cost;
-    }
-
-    public void displayService() {
-        System.out.println("Service: " + name + " | Cost: $" + cost);
+    public List<Reservation> getHistory() {
+        return history;
     }
 }
 
-class AddOnServiceManager {
-    private Map<String, List<Service>> reservationServices;
+class BookingReportService {
+    private BookingHistory history;
 
-    public AddOnServiceManager() {
-        reservationServices = new HashMap<>();
+    public BookingReportService(BookingHistory history) {
+        this.history = history;
     }
 
-    public void addServiceToReservation(Reservation reservation, Service service) {
-        reservationServices
-                .computeIfAbsent(reservation.getRoomId(), k -> new ArrayList<>())
-                .add(service);
-        System.out.println("Added service '" + service.getName() +
-                "' to reservation for " + reservation.getGuestName());
-    }
-
-    public void displayServicesForReservation(Reservation reservation) {
-        List<Service> services = reservationServices.getOrDefault(reservation.getRoomId(), new ArrayList<>());
-        System.out.println("\nServices for Reservation ID " + reservation.getRoomId() + ":");
-        double totalCost = 0;
-        for (Service s : services) {
-            s.displayService();
-            totalCost += s.getCost();
+    public void generateReport() {
+        System.out.println("\n=== Booking Report ===");
+        List<Reservation> reservations = history.getHistory();
+        if (reservations.isEmpty()) {
+            System.out.println("No reservations found.");
+            return;
         }
-        System.out.println("Total Additional Cost: $" + totalCost);
+        for (Reservation r : reservations) {
+            r.displayReservation();
+        }
+        System.out.println("Total Reservations: " + reservations.size());
     }
 }
 
@@ -83,26 +72,21 @@ public class hotelbookingapp {
     public static void main(String[] args) {
         System.out.println("=======================================");
         System.out.println(" Welcome to Book My Stay App ");
-        System.out.println(" Hotel Booking System v7.1 ");
+        System.out.println(" Hotel Booking System v8.1 ");
         System.out.println("=======================================");
+
+        BookingHistory bookingHistory = new BookingHistory();
 
         Reservation r1 = new Reservation("Alice", "Single Room", "SIN-001");
         Reservation r2 = new Reservation("Bob", "Suite Room", "SUI-002");
+        Reservation r3 = new Reservation("Charlie", "Double Room", "DOU-003");
 
-        r1.displayReservation();
-        r2.displayReservation();
+        bookingHistory.addReservation(r1);
+        bookingHistory.addReservation(r2);
+        bookingHistory.addReservation(r3);
 
-        Service breakfast = new Service("Breakfast", 20.0);
-        Service spa = new Service("Spa Access", 50.0);
-        Service airportPickup = new Service("Airport Pickup", 30.0);
-
-        AddOnServiceManager manager = new AddOnServiceManager();
-        manager.addServiceToReservation(r1, breakfast);
-        manager.addServiceToReservation(r1, airportPickup);
-        manager.addServiceToReservation(r2, spa);
-
-        manager.displayServicesForReservation(r1);
-        manager.displayServicesForReservation(r2);
+        BookingReportService reportService = new BookingReportService(bookingHistory);
+        reportService.generateReport();
 
         System.out.println("Application terminated successfully!");
     }

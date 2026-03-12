@@ -1,20 +1,16 @@
 import java.util.*;
 
-class InvalidBookingException extends Exception {
-    public InvalidBookingException(String message) {
-        super(message);
-    }
-}
-
 class Reservation {
     private String guestName;
     private String roomType;
     private String roomId;
+    private boolean active;
 
     public Reservation(String guestName, String roomType, String roomId) {
         this.guestName = guestName;
         this.roomType = roomType;
         this.roomId = roomId;
+        this.active = true;
     }
 
     public String getGuestName() {
@@ -29,10 +25,19 @@ class Reservation {
         return roomId;
     }
 
+    public boolean isActive() {
+        return active;
+    }
+
+    public void cancel() {
+        this.active = false;
+    }
+
     public void displayReservation() {
         System.out.println("Reservation: Guest " + guestName +
                 " | Room Type: " + roomType +
-                " | Room ID: " + roomId);
+                " | Room ID: " + roomId +
+                " | Status: " + (active ? "Active" : "Cancelled"));
     }
 }
 
@@ -51,15 +56,8 @@ class RoomInventory {
         return inventory.getOrDefault(type, 0);
     }
 
-    public void allocateRoom(String type) throws InvalidBookingException {
-        if (!inventory.containsKey(type)) {
-            throw new InvalidBookingException("Invalid room type: " + type);
-        }
-        int available = inventory.get(type);
-        if (available <= 0) {
-            throw new InvalidBookingException("No availability for room type: " + type);
-        }
-        inventory.put(type, available - 1);
+    public void incrementAvailability(String type) {
+        inventory.put(type, getAvailability(type) + 1);
     }
 
     public void displayInventory() {
@@ -70,42 +68,60 @@ class RoomInventory {
     }
 }
 
+class CancellationService {
+    private RoomInventory inventory;
+    private Stack<String> rollbackStack;
+
+    public CancellationService(RoomInventory inventory) {
+        this.inventory = inventory;
+        rollbackStack = new Stack<>();
+    }
+
+    public void cancelReservation(Reservation reservation) {
+        if (reservation == null || !reservation.isActive()) {
+            System.out.println("Cancellation Failed: Reservation invalid or already cancelled.");
+            return;
+        }
+        reservation.cancel();
+        rollbackStack.push(reservation.getRoomId());
+        inventory.incrementAvailability(reservation.getRoomType());
+        System.out.println("Cancellation Successful: Guest " + reservation.getGuestName() +
+                " | Room ID: " + reservation.getRoomId() + " released.");
+    }
+
+    public void displayRollbackStack() {
+        System.out.println("\nRollback Stack (Recently Released Rooms): " + rollbackStack);
+    }
+}
+
 public class hotelbookingapp {
     public static void main(String[] args) {
         System.out.println("=======================================");
         System.out.println(" Welcome to Book My Stay App ");
-        System.out.println(" Hotel Booking System v9.1 ");
+        System.out.println(" Hotel Booking System v10.1 ");
         System.out.println("=======================================");
 
         RoomInventory inventory = new RoomInventory();
-        inventory.addRoomType("Single Room", 1);
-        inventory.addRoomType("Double Room", 0);
+        inventory.addRoomType("Single Room", 0);
+        inventory.addRoomType("Suite Room", 0);
 
-        try {
-            inventory.allocateRoom("Single Room");
-            Reservation r1 = new Reservation("Alice", "Single Room", "SIN-001");
-            r1.displayReservation();
-        } catch (InvalidBookingException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
+        Reservation r1 = new Reservation("Alice", "Single Room", "SIN-001");
+        Reservation r2 = new Reservation("Bob", "Suite Room", "SUI-002");
 
-        try {
-            inventory.allocateRoom("Double Room"); // should fail
-            Reservation r2 = new Reservation("Bob", "Double Room", "DOU-002");
-            r2.displayReservation();
-        } catch (InvalidBookingException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
+        r1.displayReservation();
+        r2.displayReservation();
 
-        try {
-            inventory.allocateRoom("Luxury Room"); // invalid type
-            Reservation r3 = new Reservation("Charlie", "Luxury Room", "LUX-003");
-            r3.displayReservation();
-        } catch (InvalidBookingException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
+        CancellationService cancellationService = new CancellationService(inventory);
+
+        cancellationService.cancelReservation(r1);
+        cancellationService.cancelReservation(r2);
+        cancellationService.cancelReservation(r2); // duplicate cancellation attempt
+
+        r1.displayReservation();
+        r2.displayReservation();
 
         inventory.displayInventory();
+        cancellationService.displayRollbackStack();
 
         System.out.println("Application terminated successfully!");
     }
